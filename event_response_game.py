@@ -11,15 +11,17 @@ import streamlit as st
 # -------------------------
 st.set_page_config(page_title="Event Response Game", page_icon="🛡️", layout="centered")
 TIME_BUDGET = 10
-DB_PATH = Path("results.sqlite")  # persisted while the cloud app stays running
+DB_PATH = Path("results.sqlite")  # persists while the app stays warm
 
 # -------------------------
-# Scenarios (your 3 drafts)
+# Scenarios (your 6 drafts; exact texts & points)
+# time_cost is a positive integer; summed and compared to TIME_BUDGET
 # -------------------------
 SCENARIOS = [
+    # -------- Scenario 1 --------
     {
         "id": "S1",
-        "title": "Scenario 1 – Preparation",
+        "title": "Scenario 1",
         "text": (
             "It’s your first week on Platform Team Oh-No. Leadership has flagged that event response is inconsistent, "
             "and although outages aren’t frequent, the way they’ve been handled has caused frustration and confusion across "
@@ -59,14 +61,51 @@ SCENARIOS = [
                     "The draft looks polished, but when you present it, stakeholders point out alignment issues and missing requirements. "
                     "The exercise gave you structure, but it will require significant rework to bring it in line with organizational needs."
                 ),
-                # You listed Time −3 in the points; we honor that for scoring.
+                # Your points specified Time −3; honoring that for scoring.
                 "points": {"culture": 0, "preparation": 2, "det_resp": 0, "post_actions": 1, "time_cost": 3},
             },
         ],
     },
+
+    # -------- Scenario 2 --------
     {
         "id": "S2",
-        "title": "Scenario 2 – Messaging / Triage",
+        "title": "Scenario 2",
+        "text": (
+            "Your team has completed the event response plan & workflow. Your team has been debating the best way to review or test your plan."
+        ),
+        "answers": [
+            {
+                "label": "Do a walkthrough of the workflow and plan. Since your team has not tried to do this workflow before and this would be a good first step. (Time Cost: 1)",
+                "response": (
+                    "While the team gets some better understanding it’s clear most were part of building the workflow and plan from the start. "
+                    "Provides some improvements."
+                ),
+                "points": {"culture": 1, "preparation": 1, "det_resp": 1, "post_actions": 1, "time_cost": 1},
+            },
+            {
+                "label": "Do an exercise with your team using the response workflow. This will point to areas that are missing with the workflow or plan. (Time Cost: 3)",
+                "response": (
+                    "Since your team was part of the building and plan process from the start this pays off. Doing the exercise really increases your team's confidence "
+                    "and points out a few areas that need to be fixed."
+                ),
+                "points": {"culture": 2, "preparation": 2, "det_resp": 2, "post_actions": 2, "time_cost": 3},
+            },
+            {
+                "label": "Do a walkthrough of the workflow and plan followed by the exercise. (Time Cost: 4)",
+                "response": (
+                    "Since your team was part of the building and plan process from the start this pays off. Doing the exercise really increases your team's confidence "
+                    "and points out a few areas that need to be fixed. But most team members said the walkthrough before may not have been required."
+                ),
+                "points": {"culture": 2, "preparation": 2, "det_resp": 2, "post_actions": 2, "time_cost": 4},
+            },
+        ],
+    },
+
+    # -------- Scenario 3 --------
+    {
+        "id": "S3",
+        "title": "Scenario 3",
         "text": (
             "A message within platform-technical has come in reporting their application is unreachable. They’re asking if there is a platform issue "
             "or what would be the cause for the outage."
@@ -75,32 +114,34 @@ SCENARIOS = [
             {
                 "label": "Message that your team is looking into the issue and will provide an update shortly. (Time Cost: 1)",
                 "response": (
-                    "This goes well; your team is able to reach the site and report that back. But the application team’s new PM lets you know "
-                    "that there is a problem with staging not on production and says sorry for the confusion. You work with them to fix the issue."
+                    "This goes well your team is able to reach the site and report that back. But the application team’s new PM lets you know that there is a problem "
+                    "with staging not on production and says sorry for the confusion. You work with them to fix the issue."
                 ),
                 "points": {"culture": 3, "preparation": 1, "det_resp": 1, "post_actions": 1, "time_cost": 1},
             },
             {
                 "label": "Message in platform-technical that your team is looking into the possible outage. (Time Cost: 1)",
                 "response": (
-                    "Initially this goes well—you are able to tell it's a staging issue not any issue with production—but the message stating a possible outage "
-                    "has stakeholders coming to you to confirm what happened, costing the team extra time."
+                    "Initially this goes well you are able to tell it's a staging issue not any issue with production but the message stating a possible outage has "
+                    "stakeholders coming to you to confirm what happened costing the team extra time."
                 ),
                 "points": {"culture": 2, "preparation": 1, "det_resp": 1, "post_actions": 1, "time_cost": 2},
             },
             {
                 "label": "Verify the problem so you can give the correct status. Then message on your findings to platform-technical. (Time Cost: 2)",
                 "response": (
-                    "You are able to tell everything is up and report that to the application team, but it took some time to verify and the application team was "
-                    "left in the dark. Next you find out it was a staging issue for the application. Sigh, application teams."
+                    "You are able to tell everything is up and report that to the application time but it took some time for you to verify everything and the application "
+                    "team was left in the dark. Next you find out it was a staging issue for the application. Sigh, application teams."
                 ),
                 "points": {"culture": 0, "preparation": 1, "det_resp": 1, "post_actions": 1, "time_cost": 2},
             },
         ],
     },
+
+    # -------- Scenario 4 --------
     {
-        "id": "S3",
-        "title": "Scenario 3 – Detection & Org-wide Messaging",
+        "id": "S4",
+        "title": "Scenario 4",
         "text": "An alert that was set up by your team has been fired. This alert reports that all commercial applications are currently down.",
         "answers": [
             {
@@ -118,21 +159,97 @@ SCENARIOS = [
                 "label": "You see the alert but want to check before sending the message to platform-technical. (Time Cost: 2)",
                 "response": (
                     "After checking the sites are down and you are able to report to platform-technical. But the organization lets you know next time information "
-                    "like this needs to be reported in org-wide, since all applications were down."
+                    "like this needs to be reported in org-wide. Since all applications were down."
                 ),
                 "points": {"culture": 0, "preparation": 1, "det_resp": 2, "post_actions": 0, "time_cost": 2},
             },
             {
                 "label": "You see the alert but want to check before sending the message to org-wide. (Time Cost: 2)",
                 "response": (
-                    "After checking the sites are down and you are able to report to org-wide. The organization is impressed with your quick response and didn’t "
-                    "notice the additional time to check the sites."
+                    "After checking the sites are down and you are able to report to org-wide. The organization is impressed with your quick response and didn’t notice "
+                    "the additional time to check the sites."
                 ),
                 "points": {"culture": 2, "preparation": 2, "det_resp": 2, "post_actions": 0, "time_cost": 2},
             },
         ],
     },
+
+    # -------- Scenario 5 --------
+    {
+        "id": "S5",
+        "title": "Scenario 5",
+        "text": (
+            "Your team is working on the issue. The team has three solutions they come up with. At this point you have an additional member from another platform "
+            "team as the outage has been going on for a while. How do you deploy the solutions?"
+        ),
+        "answers": [
+            {
+                "label": (
+                    "The three solutions work on different parts of the tech stack and can be done at the same time. This would be the fastest way to get the "
+                    "applications back up. The organization has stated they need the applications back up as fast as possible. (Time Cost: 2)"
+                ),
+                "response": (
+                    "This works and the applications are back up and running but your team isn’t sure what fix solved the problem. This leads to problems when trying "
+                    "to message out to the organization after the fix."
+                ),
+                "points": {"culture": 1, "preparation": 0, "det_resp": 2, "post_actions": 0, "time_cost": 2},
+            },
+            {
+                "label": (
+                    "Talk through as a team and do the solution that is the fastest to deploy first and deploy them in-order to see the impact. (Time Cost: 3)"
+                ),
+                "response": (
+                    "This goes well since the team has been at it for a while just going the quick deploy route pays off. The team’s second solution solves the problem "
+                    "and you know which solution fixes the issues. This makes messaging the organization much easier after the solution is deployed."
+                ),
+                "points": {"culture": 2, "preparation": 0, "det_resp": 2, "post_actions": 2, "time_cost": 3},
+            },
+            {
+                "label": "Talk through as a team and do the solution that your team thinks is the correct fix. (Time Cost: 4)",
+                "response": (
+                    "Trying to debate the correct solution takes longer than you thought it would. Leaves you wonder if it was worth the time since all the solutions "
+                    "could have been a possible fix."
+                ),
+                "points": {"culture": 2, "preparation": 0, "det_resp": 2, "post_actions": 2, "time_cost": 5},
+            },
+        ],
+    },
+
+    # -------- Scenario 6 --------
+    {
+        "id": "S6",
+        "title": "Scenario 6",
+        "text": (
+            "The event was completed yesterday the team is trying to figure out what to do next on the outage for applications. This was an internal issue that "
+            "caused the outage. Even with the downtime the organization was impressed with how you handled the event response. What should you do next?"
+        ),
+        "answers": [
+            {
+                "label": (
+                    "Your team thinks everything went well. There is a lot of work that wasn’t completed due to this outage. That is more important than additional "
+                    "post action items. Do the other work. (Time Cost: 0)"
+                ),
+                "response": (
+                    "This doesn’t go well. The organization asks when is team Oh-No going to provide a post-mortem to capture all the lessons learned and root cause "
+                    "for the event. It's clear your team didn’t plan to do this and didn’t realize the importance of a Tier 1 outage to the organization."
+                ),
+                "points": {"culture": 0, "preparation": 0, "det_resp": 0, "post_actions": 0, "time_cost": 2},
+            },
+            {
+                "label": (
+                    "Your team thinks a post-mortem would capture your lessons learned from this event. Even though the work that needs to be done is important you feel "
+                    "that the post-mortem would be good to complete while fresh in your team head. (Time Cost: 2)"
+                ),
+                "response": (
+                    "This goes well. The true value was the team talking through problems and discussing how to make sure this does not happen again. You also get a few likes "
+                    "in from the post."
+                ),
+                "points": {"culture": 2, "preparation": 2, "det_resp": 2, "post_actions": 2, "time_cost": 2},
+            },
+        ],
+    },
 ]
+
 SCENARIOS_MAP = {s["id"]: s for s in SCENARIOS}
 
 # -------------------------
@@ -198,7 +315,8 @@ def tally(selections):
         a += pts["post_actions"]
         t += pts["time_cost"]
     penalty = max(0, t - TIME_BUDGET)
-    final_score = c + p + d + a - penalty
+    # Culture doubled at the end
+    final_score = (2 * c) + p + d + a - penalty
     return c, p, d, a, t, penalty, final_score
 
 # -------------------------
@@ -218,8 +336,8 @@ if "answered" not in st.session_state:
 # -------------------------
 # UI
 # -------------------------
-st.title("Event Response Game (Preview)")
-st.caption("Dimensions: Culture, Preparation, Detection & Response, Post-Actions — with Time budget = 10 (overage becomes penalty)")
+st.title("Event Response Game")
+st.caption("Scoring: Final = (2×Culture) + Preparation + Detection & Response + Post-Actions − Penalty. Time budget = 10; overage becomes penalty.")
 
 # Intro / Team
 if st.session_state.phase == "intro":
@@ -292,7 +410,7 @@ if st.session_state.phase == "game":
 
     st.stop()
 
-# Summary + Leaderboard
+# Summary + Leaderboard (stripped to your request)
 if st.session_state.phase == "summary":
     st.progress(1.0)
     st.subheader("Results Summary")
@@ -302,23 +420,16 @@ if st.session_state.phase == "summary":
 
     df = pd.DataFrame(
         {
-            "Dimension": ["Culture", "Preparation", "Detection & Response", "Post-Actions", "Time Used", "Penalty", "Final Score"],
+            "Dimension": ["Culture", "Preparation", "Detection & Response", "Post-Actions", "Time Used", "Penalty", "Final Score (Culture ×2)"],
             "Score": [culture, prep, det, post, time_used, penalty, final_score],
         }
     )
     st.dataframe(df, hide_index=True, use_container_width=True)
 
-    st.bar_chart(
-        pd.DataFrame(
-            {"Dimension": ["Culture", "Preparation", "Detection & Response", "Post-Actions"],
-             "Score": [culture, prep, det, post]}
-        ).set_index("Dimension")
-    )
-
     if st.button("Submit Team Results to Leaderboard", type="primary", use_container_width=True):
         conn = get_conn()
         save_submission(conn, st.session_state.team.strip(), totals, st.session_state.selections)
-        st.success("Submitted! Scroll down for the live leaderboard and aggregates.")
+        st.success("Submitted! Scroll down for the live leaderboard.")
 
     st.divider()
     st.header("Live Results (All Teams)")
@@ -336,21 +447,3 @@ if st.session_state.phase == "summary":
             ],
             use_container_width=True
         )
-
-        st.subheader("Aggregates")
-        agg = submissions[["culture","preparation","det_resp","post_actions","time_used","penalty","final_score"]].agg(["mean","max","min"]).round(2)
-        st.dataframe(agg, use_container_width=True)
-
-        st.subheader("Per-Team Best Scores")
-        best = submissions.sort_values("final_score", ascending=False).drop_duplicates(subset=["team"])
-        st.dataframe(
-            best[["team","final_score","culture","preparation","det_resp","post_actions","time_used","penalty","ts"]],
-            use_container_width=True
-        )
-
-    if st.button("Play Again (New Run)"):
-        st.session_state.phase = "intro"
-        st.session_state.q_index = 0
-        st.session_state.selections = {}
-        st.session_state.answered = False
-        st.rerun()
